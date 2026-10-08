@@ -212,6 +212,71 @@
         </page-section>
       </b-col>
     </b-row>
+    <!-- Host recovery (nvidia-igx, only when the daemon is present) -->
+    <b-row v-if="showHostRecovery">
+      <b-col sm="8" md="6" xl="7">
+        <page-section
+          :section-title="$t('pageServerPowerOperations.hostRecovery.title')"
+        >
+          <p class="mb-3">
+            {{ $t('pageServerPowerOperations.hostRecovery.description') }}
+          </p>
+          <b-row class="mb-2">
+            <b-col>
+              <dl>
+                <dt>
+                  {{ $t('pageServerPowerOperations.hostRecovery.recoveryActive') }}
+                </dt>
+                <dd data-test-id="hostRecovery-text-active">
+                  {{
+                    hostRecovery.isActive
+                      ? $t('pageServerPowerOperations.hostRecovery.active')
+                      : $t('pageServerPowerOperations.hostRecovery.inactive')
+                  }}
+                </dd>
+              </dl>
+            </b-col>
+            <b-col>
+              <dl>
+                <dt>
+                  {{ $t('pageServerPowerOperations.hostRecovery.recoveryState') }}
+                </dt>
+                <dd data-test-id="hostRecovery-text-state">
+                  {{ hostRecoveryStateText }}
+                </dd>
+              </dl>
+            </b-col>
+          </b-row>
+          <b-button
+            variant="primary"
+            class="me-3"
+            :disabled="isButtonDisable || hostRecovery.isBusy || hostRecovery.isActive"
+            data-test-id="hostRecovery-button-request"
+            @click="requestHostRecovery"
+          >
+            {{ $t('pageServerPowerOperations.hostRecovery.requestRecovery') }}
+          </b-button>
+          <b-button
+            variant="secondary"
+            :disabled="isButtonDisable || hostRecovery.isBusy"
+            data-test-id="hostRecovery-button-check"
+            @click="checkHostRecoveryStatus"
+          >
+            {{ $t('pageServerPowerOperations.hostRecovery.checkStatus') }}
+          </b-button>
+          <div v-if="hostRecovery.isActive" class="mt-3">
+            <b-button
+              variant="danger"
+              :disabled="isButtonDisable || hostRecovery.isBusy"
+              data-test-id="hostRecovery-button-exit"
+              @click="exitHostRecovery"
+            >
+              {{ $t('pageServerPowerOperations.hostRecovery.exitRecovery') }}
+            </b-button>
+          </div>
+        </page-section>
+      </b-col>
+    </b-row>
   </b-container>
 </template>
 
@@ -232,6 +297,8 @@ import {
   powerOperationFailureMessage,
   powerOperationTimeoutMs,
 } from './powerOperationFeedback';
+import { useHostRecovery } from '@/api/composables/useHostRecovery';
+import { reactive, ref } from 'vue';
 
 export default {
   name: 'ServerPowerOperations',
@@ -244,7 +311,10 @@ export default {
   setup() {
     const bvModal = useModal();
     const privileges = useSessionPrivileges();
-    return { bvModal, privileges };
+    const hostRecovery = reactive(
+      useHostRecovery(ref(import.meta.env.VITE_ENV_NAME === 'nvidia-igx')),
+    );
+    return { bvModal, privileges, hostRecovery };
   },
   data() {
     return {
@@ -258,6 +328,16 @@ export default {
     isButtonDisable() {
       // Disable if user lacks ConfigureComponents privilege (needed for power operations)
       return !this.privileges.includes('ConfigureComponents');
+    },
+    showHostRecovery() {
+      return (
+        this.isIgx && this.hostRecovery.isLoaded && this.hostRecovery.isAvailable
+      );
+    },
+    hostRecoveryStateText() {
+      const state = this.hostRecovery.recoveryState;
+      const key = `pageServerPowerOperations.hostRecovery.state.${state}`;
+      return this.$te(key) ? this.$t(key) : state;
     },
     // Debug property - comment out in production
     /*
@@ -734,6 +814,67 @@ export default {
     },
     confirmDialog(message, options = {}) {
       return this.$confirm({ message, ...options });
+    },
+    runHostRecoveryAction(action, successKey, errorKey) {
+      const prefix = 'pageServerPowerOperations.hostRecovery.toast';
+      return action()
+        .then((message) =>
+          this.successToast(message || this.$t(`${prefix}.${successKey}`)),
+        )
+        .catch((error) =>
+          this.errorToast(error.message || this.$t(`${prefix}.${errorKey}`)),
+        );
+    },
+    requestHostRecovery() {
+      const prefix = 'pageServerPowerOperations.hostRecovery.modal';
+      this.confirmDialog(this.$t(`${prefix}.confirmEnterMessage`), {
+        title: this.$t(`${prefix}.confirmEnterTitle`),
+        okTitle: this.$t('global.action.confirm'),
+        cancelTitle: this.$t('global.action.cancel'),
+        okVariant: 'primary',
+        autoFocusButton: 'cancel',
+      }).then((confirmed) => {
+        if (!confirmed) return;
+        this.runHostRecoveryAction(
+          this.hostRecovery.enter,
+          'successEnter',
+          'errorEnter',
+        );
+      });
+    },
+    checkHostRecoveryStatus() {
+      const prefix = 'pageServerPowerOperations.hostRecovery.modal';
+      this.confirmDialog(this.$t(`${prefix}.confirmCheckMessage`), {
+        title: this.$t(`${prefix}.confirmCheckTitle`),
+        okTitle: this.$t(`${prefix}.confirmCheckOk`),
+        cancelTitle: this.$t('global.action.cancel'),
+        okVariant: 'danger',
+        autoFocusButton: 'cancel',
+      }).then((confirmed) => {
+        if (!confirmed) return;
+        this.runHostRecoveryAction(
+          this.hostRecovery.checkStatus,
+          'successCheck',
+          'errorCheck',
+        );
+      });
+    },
+    exitHostRecovery() {
+      const prefix = 'pageServerPowerOperations.hostRecovery.modal';
+      this.confirmDialog(this.$t(`${prefix}.confirmExitMessage`), {
+        title: this.$t(`${prefix}.confirmExitTitle`),
+        okTitle: this.$t(`${prefix}.confirmExitOk`),
+        cancelTitle: this.$t('global.action.cancel'),
+        okVariant: 'danger',
+        autoFocusButton: 'cancel',
+      }).then((confirmed) => {
+        if (!confirmed) return;
+        this.runHostRecoveryAction(
+          this.hostRecovery.exit,
+          'successExit',
+          'errorExit',
+        );
+      });
     },
   },
 };

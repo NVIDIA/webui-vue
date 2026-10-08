@@ -1245,6 +1245,40 @@
             "successSaveSettings": "Successfully saved settings.",
             "timeoutConfirmingState": "The BMC did not confirm the expected power state in time. The requested operation may still be in progress; verify the current status before retrying.",
             "errorRequestFailed": "The BMC did not confirm the power operation request. The operation may or may not have started; verify the current power status before retrying."
+        },
+        "hostRecovery": {
+            "title": "Host recovery (IGX Host RCM)",
+            "description": "This will put IGX Host into Recovery Mode (RCM).",
+            "recoveryActive": "Recovery active",
+            "recoveryState": "Recovery state",
+            "state": {
+                "Unknown": "Unknown",
+                "Confirmed": "Confirmed",
+                "ExitObserved": "Exit observed"
+            },
+            "active": "Active",
+            "inactive": "Inactive",
+            "requestRecovery": "Request host recovery",
+            "checkStatus": "Check recovery status",
+            "exitRecovery": "Exit host recovery",
+            "modal": {
+                "confirmEnterTitle": "Request host recovery",
+                "confirmEnterMessage": "This will put IGX Host into Recovery Mode (RCM) and re-route its USB to the BMC, interrupting external USB activity. Continue?",
+                "confirmCheckTitle": "Warning — disruptive USB re-route",
+                "confirmCheckMessage": "This briefly re-routes the IGX Host USB to the BMC to check for Recovery (RCM) mode, interrupting any external USB activity. Continue?",
+                "confirmCheckOk": "Yes, re-route USB and check",
+                "confirmExitTitle": "Exit host recovery — reboots the host",
+                "confirmExitMessage": "This resets the IGX Host out of recovery (RCM) mode. Any in-progress recovery or external USB activity will be interrupted — continue?",
+                "confirmExitOk": "Yes, reboot and exit recovery"
+            },
+            "toast": {
+                "successEnter": "Host recovery requested successfully.",
+                "errorEnter": "Unable to request host recovery.",
+                "successCheck": "Recovery status check completed.",
+                "errorCheck": "Unable to check recovery status.",
+                "successExit": "Exit host recovery requested; the host is rebooting.",
+                "errorExit": "Unable to exit host recovery."
+            }
         }
     },
     "pageSnmpAlerts": {

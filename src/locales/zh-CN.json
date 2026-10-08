@@ -1174,6 +1174,40 @@
             "successSaveSettings": "成功保存设置。",
             "timeoutConfirmingState": "BMC 未能及时确认预期的电源状态。请求的操作可能仍在进行中；请在重试前确认当前状态。",
             "errorRequestFailed": "BMC 未确认电源操作请求。该操作可能已开始，也可能未开始；请在重试前确认当前电源状态。"
+        },
+        "hostRecovery": {
+            "title": "主机恢复 (IGX Host RCM)",
+            "description": "这将使 IGX Host 进入恢复模式 (RCM)。",
+            "recoveryActive": "恢复进行中",
+            "recoveryState": "恢复状态",
+            "state": {
+                "Unknown": "未知",
+                "Confirmed": "已确认",
+                "ExitObserved": "已观察到退出"
+            },
+            "active": "进行中",
+            "inactive": "未进行",
+            "requestRecovery": "请求主机恢复",
+            "checkStatus": "检查恢复状态",
+            "exitRecovery": "退出主机恢复",
+            "modal": {
+                "confirmEnterTitle": "请求主机恢复",
+                "confirmEnterMessage": "这将使 IGX Host 进入恢复模式 (RCM)，并将其 USB 重新路由到 BMC，期间会中断外部 USB 活动。是否继续？",
+                "confirmCheckTitle": "警告 — 具有破坏性的 USB 重新路由",
+                "confirmCheckMessage": "这会短暂地将 IGX Host USB 重新路由到 BMC 以检查恢复 (RCM) 模式，期间会中断外部 USB 活动。是否继续？",
+                "confirmCheckOk": "是，重新路由 USB 并检查",
+                "confirmExitTitle": "退出主机恢复 — 将重启主机",
+                "confirmExitMessage": "这会将 IGX Host 从恢复 (RCM) 模式复位。任何正在进行的恢复或外部 USB 活动都将被中断——是否继续？",
+                "confirmExitOk": "是，重启并退出恢复"
+            },
+            "toast": {
+                "successEnter": "已成功请求主机恢复。",
+                "errorEnter": "无法请求主机恢复。",
+                "successCheck": "恢复状态检查已完成。",
+                "errorCheck": "无法检查恢复状态。",
+                "successExit": "已请求退出主机恢复；主机正在重启。",
+                "errorExit": "无法退出主机恢复。"
+            }
         }
     },
     "pageSnmpAlerts": {
