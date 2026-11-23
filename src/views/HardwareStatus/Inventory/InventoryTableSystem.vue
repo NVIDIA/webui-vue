@@ -6,7 +6,7 @@
       show-empty
       thead-class="table-light"
       :items="systems"
-      :fields="fields"
+      :fields="visibleFields"
       :empty-text="$t('global.table.emptyMessage')"
       :busy="isBusy"
     >
@@ -169,6 +169,7 @@ import TableRowExpandMixin, {
 } from '@/components/Mixins/TableRowExpandMixin';
 import DataFormatterMixin from '@/components/Mixins/DataFormatterMixin';
 import i18n from '@/i18n';
+import { withoutEmptyColumns } from '@/utilities/tableFields';
 
 export default {
   components: { IconChevron, PageSection, StatusIcon },
@@ -217,6 +218,11 @@ export default {
   computed: {
     systems() {
       return this.$store.getters['system/systems'];
+    },
+    visibleFields() {
+      return withoutEmptyColumns(this.fields, this.systems, ['locationNumber'], {
+        keep: this.isBusy,
+      });
     },
   },
   created() {

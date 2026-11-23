@@ -5,7 +5,7 @@
       hover
       thead-class="table-light"
       :items="chassis"
-      :fields="fields"
+      :fields="visibleFields"
       show-empty
       :empty-text="$t('global.table.emptyMessage')"
       :busy="isBusy"
@@ -132,6 +132,7 @@ import TableRowExpandMixin, {
 } from '@/components/Mixins/TableRowExpandMixin';
 import DataFormatterMixin from '@/components/Mixins/DataFormatterMixin';
 import i18n from '@/i18n';
+import { withoutEmptyColumns } from '@/utilities/tableFields';
 
 export default {
   components: { IconChevron, PageSection, StatusIcon },
@@ -174,6 +175,11 @@ export default {
   computed: {
     chassis() {
       return this.$store.getters['chassis/chassis'];
+    },
+    visibleFields() {
+      return withoutEmptyColumns(this.fields, this.chassis, ['locationNumber'], {
+        keep: this.isBusy,
+      });
     },
   },
   created() {
