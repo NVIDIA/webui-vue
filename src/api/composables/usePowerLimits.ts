@@ -117,11 +117,12 @@ function shouldRetry(failureCount: number, error: unknown): boolean {
 
 /**
  * Extract a processor ID (e.g., "CPU_0", "GPU_1") from a Chassis @odata.id.
- * Maps "/redfish/v1/Chassis/HGX_CPU_0" -> "CPU_0"
+ * Accepts both HGX-prefixed and unprefixed chassis IDs.
+ * Maps "/redfish/v1/Chassis/HGX_CPU_0" or ".../CPU_0" -> "CPU_0"
  */
 function chassisUriToProcessorId(uri: string): string | null {
   const segment = uri.split('/').pop() ?? '';
-  const match = segment.match(/^HGX_((?:CPU|GPU)_\d+)$/);
+  const match = segment.match(/^(?:HGX_)?((?:CPU|GPU)_\d+)$/);
   return match ? match[1] : null;
 }
 
