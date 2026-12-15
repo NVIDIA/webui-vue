@@ -65,4 +65,35 @@ describe('EventLogs status updates', () => {
     await EventLogs.methods.onBatchAction.call(vm, 'delete');
     expect(vm.deleteLogs).toHaveBeenCalledWith([entryUri]);
   });
+
+  it('does not update status when the row has no entry URI', () => {
+    const vm = pageVm();
+    EventLogs.methods.changelogStatus.call(vm, { Resolved: true });
+    expect(vm.eventLogUpdateLogStatus).not.toHaveBeenCalled();
+    expect(vm.errorToast).toHaveBeenCalledWith(
+      'Error updating log status.',
+    );
+  });
+
+  it('deletes only selected rows that have an entry URI', async () => {
+    const vm = pageVm({
+      selectedRows: [nestedRow(false), { Resolved: false }],
+      allLogs: [{}, {}, {}],
+    });
+    await EventLogs.methods.onBatchAction.call(vm, 'delete');
+    expect(vm.deleteLogs).toHaveBeenCalledWith([entryUri]);
+    expect(vm.errorToast).toHaveBeenCalled();
+    expect(vm.eventLogDeleteAllLogs).not.toHaveBeenCalled();
+  });
+
+  it('clears every log when the full table is selected', async () => {
+    const rows = [nestedRow(false), { Resolved: false }];
+    const vm = pageVm({
+      selectedRows: rows,
+      allLogs: rows,
+    });
+    await EventLogs.methods.onBatchAction.call(vm, 'delete');
+    expect(vm.eventLogDeleteAllLogs).toHaveBeenCalled();
+    expect(vm.deleteLogs).not.toHaveBeenCalled();
+  });
 });

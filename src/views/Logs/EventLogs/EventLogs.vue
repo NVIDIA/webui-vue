@@ -565,8 +565,13 @@ export default {
         .catch(({ message }) => this.errorToast(message));
     },
     changelogStatus(row) {
+      const uri = getOdataId(row);
+      if (!uri) {
+        this.errorToast(i18n.global.t('pageEventLogs.toast.errorLogStatusUpdate'));
+        return;
+      }
       this.eventLogUpdateLogStatus({
-        uri: getOdataId(row),
+        uri,
         Resolved: row.Resolved,
       })
         .then((success) => {
@@ -607,19 +612,27 @@ export default {
     },
     onTableRowAction(action, row) {
       if (action === 'delete') {
+        const uri = getOdataId(row);
+        if (!uri) {
+          this.errorToast(i18n.global.t('pageEventLogs.toast.errorDelete', 1));
+          return;
+        }
         this.confirmDialog(i18n.global.t('pageEventLogs.modal.deleteMessage'), {
           title: i18n.global.t('pageEventLogs.modal.deleteTitle'),
           okTitle: i18n.global.t('global.action.delete'),
           cancelTitle: i18n.global.t('global.action.cancel'),
           autoFocusButton: 'ok',
         }).then((deleteConfirmed) => {
-          if (deleteConfirmed) this.deleteLogs([getOdataId(row)]);
+          if (deleteConfirmed) this.deleteLogs([uri]);
         });
       }
     },
     async onBatchAction(action) {
       if (action === 'delete') {
-        const uris = this.selectedRows.map((row) => getOdataId(row));
+        const uris = this.selectedRows
+          .map((row) => getOdataId(row))
+          .filter((uri) => uri);
+        const missing = this.selectedRows.length - uris.length;
         const count = this.selectedRows.length;
         const ok = await this.confirmDialog(
           i18n.global.t('pageEventLogs.modal.deleteMessage', count),
@@ -638,7 +651,12 @@ export default {
               })
               .catch(({ message }) => this.errorToast(message));
           } else {
-            this.deleteLogs(uris);
+            if (missing > 0) {
+              this.errorToast(
+                i18n.global.t('pageEventLogs.toast.errorDelete', missing),
+              );
+            }
+            if (uris.length > 0) this.deleteLogs(uris);
           }
         }
       }
