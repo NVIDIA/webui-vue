@@ -25,6 +25,7 @@ import {
   getGetSystemLogServiceEntriesQueryKey,
 } from '@/api/endpoints/redfish.gen';
 import i18n from '@/i18n';
+import { getOdataId } from '@/utilities/redfishUtils';
 
 // ============================================================================
 // Types - Following Redfish naming conventions (PascalCase)
@@ -251,6 +252,15 @@ export interface UseEventLogOptions {
   systemId?: MaybeRef<string | null | undefined>;
 }
 
+/**
+ * Log row passed from the Event Logs table. BTable rewrites dotted keys, so
+ * `@odata.id` may live at `['@odata'].id` instead of `['@odata.id']`.
+ */
+export type EventLogRow = {
+  '@odata.id'?: string;
+  '@odata'?: { id?: string };
+};
+
 export interface UseEventLogReturn {
   // Data
   entries: ComputedRef<LogEntry[]>;
@@ -275,9 +285,9 @@ export interface UseEventLogReturn {
   deleteLogs: (uris: string[]) => Promise<{ type: 'success' | 'error'; message: string }[]>;
   deleteAllLogs: () => Promise<string>;
   resolveLog: (uri: string) => Promise<string>;
-  resolveLogs: (entries: LogEntry[]) => Promise<{ type: 'success' | 'error'; message: string }[]>;
+  resolveLogs: (entries: EventLogRow[]) => Promise<{ type: 'success' | 'error'; message: string }[]>;
   unresolveLog: (uri: string) => Promise<string>;
-  unresolveLogs: (entries: LogEntry[]) => Promise<{ type: 'success' | 'error'; message: string }[]>;
+  unresolveLogs: (entries: EventLogRow[]) => Promise<{ type: 'success' | 'error'; message: string }[]>;
   updateLogStatus: (entry: { uri: string; Resolved: boolean }) => Promise<string>;
   downloadEntry: (uri: string) => Promise<Blob>;
 }
@@ -669,15 +679,20 @@ export function useEventLog(options: UseEventLogOptions = {}): UseEventLogReturn
    * Resolve multiple log entries
    */
   async function resolveLogs(
-    logEntries: LogEntry[],
+    logEntries: EventLogRow[],
   ): Promise<{ type: 'success' | 'error'; message: string }[]> {
     const results = await Promise.all(
       logEntries.map(async (log) => {
+        const uri = getOdataId(log);
+        if (!uri) {
+          console.error('Failed to resolve log: missing @odata.id');
+          return { success: false };
+        }
         try {
-          await apiInstance({ url: log['@odata.id'], method: 'PATCH', data: { Resolved: true } });
+          await apiInstance({ url: uri, method: 'PATCH', data: { Resolved: true } });
           return { success: true };
         } catch (error) {
-          console.error('Failed to resolve log:', log['@odata.id'], error);
+          console.error('Failed to resolve log:', uri, error);
           return { success: false };
         }
       }),
@@ -720,15 +735,20 @@ export function useEventLog(options: UseEventLogOptions = {}): UseEventLogReturn
    * Unresolve multiple log entries
    */
   async function unresolveLogs(
-    logEntries: LogEntry[],
+    logEntries: EventLogRow[],
   ): Promise<{ type: 'success' | 'error'; message: string }[]> {
     const results = await Promise.all(
       logEntries.map(async (log) => {
+        const uri = getOdataId(log);
+        if (!uri) {
+          console.error('Failed to unresolve log: missing @odata.id');
+          return { success: false };
+        }
         try {
-          await apiInstance({ url: log['@odata.id'], method: 'PATCH', data: { Resolved: false } });
+          await apiInstance({ url: uri, method: 'PATCH', data: { Resolved: false } });
           return { success: true };
         } catch (error) {
-          console.error('Failed to unresolve log:', log['@odata.id'], error);
+          console.error('Failed to unresolve log:', uri, error);
           return { success: false };
         }
       }),

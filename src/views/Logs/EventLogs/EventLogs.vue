@@ -310,6 +310,7 @@ import SearchFilterMixin, {
   searchFilter,
 } from '@/components/Mixins/SearchFilterMixin';
 import i18n from '@/i18n';
+import { getOdataId } from '@/utilities/redfishUtils';
 import { useModal } from 'bootstrap-vue-next';
 import { useEventLog } from '@/api/composables/useEventLog';
 import { downloadAsJson, downloadBlob } from '@/utilities/exportUtils';
@@ -565,7 +566,7 @@ export default {
     },
     changelogStatus(row) {
       this.eventLogUpdateLogStatus({
-        uri: row['@odata.id'],
+        uri: getOdataId(row),
         Resolved: row.Resolved,
       })
         .then((success) => {
@@ -612,13 +613,13 @@ export default {
           cancelTitle: i18n.global.t('global.action.cancel'),
           autoFocusButton: 'ok',
         }).then((deleteConfirmed) => {
-          if (deleteConfirmed) this.deleteLogs([row['@odata.id']]);
+          if (deleteConfirmed) this.deleteLogs([getOdataId(row)]);
         });
       }
     },
     async onBatchAction(action) {
       if (action === 'delete') {
-        const uris = this.selectedRows.map((row) => row['@odata.id']);
+        const uris = this.selectedRows.map((row) => getOdataId(row));
         const count = this.selectedRows.length;
         const ok = await this.confirmDialog(
           i18n.global.t('pageEventLogs.modal.deleteMessage', count),
