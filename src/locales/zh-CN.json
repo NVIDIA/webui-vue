@@ -1171,7 +1171,9 @@
         },
         "toast": {
             "errorSaveSettings": "保存设置时出错。",
-            "successSaveSettings": "成功保存设置。"
+            "successSaveSettings": "成功保存设置。",
+            "timeoutConfirmingState": "BMC 未能及时确认预期的电源状态。请求的操作可能仍在进行中；请在重试前确认当前状态。",
+            "errorRequestFailed": "BMC 未确认电源操作请求。该操作可能已开始，也可能未开始；请在重试前确认当前电源状态。"
         }
     },
     "pageSnmpAlerts": {

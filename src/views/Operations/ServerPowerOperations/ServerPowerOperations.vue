@@ -228,6 +228,10 @@ import { mapGetters } from 'vuex';
 import i18n from '@/i18n';
 import { useModal } from 'bootstrap-vue-next';
 import { useSessionPrivileges } from '@/api/composables/useSessionPrivileges';
+import {
+  powerOperationFailureMessage,
+  powerOperationTimeoutMs,
+} from './powerOperationFeedback';
 
 export default {
   name: 'ServerPowerOperations',
@@ -247,6 +251,7 @@ export default {
       selectedResetType: null,
       selectedAutomatically: false,
       isBluefield: import.meta.env.VITE_ENV_NAME === 'nvidia-bluefield',
+      isIgx: import.meta.env.VITE_ENV_NAME === 'nvidia-igx',
     };
   },
   computed: {
@@ -631,8 +636,31 @@ export default {
             if (waitForState !== null) {
               actionPayload.waitForState = waitForState;
             }
+            const timeoutMs = powerOperationTimeoutMs(
+              this.isIgx,
+              this.selectedResetType,
+            );
+            if (timeoutMs !== undefined) {
+              actionPayload.timeoutMs = timeoutMs;
+            }
             
-            this.$store.dispatch('controls/executeSystemAction', actionPayload);
+            this.$store
+              .dispatch('controls/executeSystemAction', actionPayload)
+              .then((stateConfirmed) => {
+                if (!stateConfirmed) {
+                  this.warningToast(
+                    this.$t('pageServerPowerOperations.toast.timeoutConfirmingState'),
+                  );
+                }
+              })
+              .catch((error) => {
+                this.errorToast(
+                  powerOperationFailureMessage(
+                    error,
+                    this.$t('pageServerPowerOperations.toast.errorRequestFailed'),
+                  ),
+                );
+              });
           }
         });
     },

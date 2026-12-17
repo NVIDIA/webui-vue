@@ -3,6 +3,9 @@ import i18n from '@/i18n';
 import { startManagerStatusCheck } from '@/services/ManagerStatusService';
 import redfishUtils from '@/utilities/redfishUtils';
 import { describeManagerReset } from './managerResetOption';
+
+const DEFAULT_STATE_TIMEOUT_MS = 300000; // 5 minutes
+
 /**
  * Watch for serverStatus changes in GlobalStore module
  * to set isOperationInProgress state
@@ -11,16 +14,20 @@ import { describeManagerReset } from './managerResetOption';
  * at that interval until serverStatus.State value matches passed argument
  * then Stop watching status changes and resolve Promise.
  * @param {string} serverState
- * @returns {Promise}
+ * @param {number} [waitForTimeout] - deadline in milliseconds
+ * @returns {Promise<boolean>} true once the state is reached, or if it is the
+ *   state at the deadline; otherwise false
  */
-const checkForServerState = function (serverState) {
+const checkForServerState = function (
+  serverState,
+  waitForTimeout = DEFAULT_STATE_TIMEOUT_MS,
+) {
   let unwatch = null;
   let timer = null;
   let timeout = null;
   let hasStateChanged = false;
   const store = this;
   const initialState = store.state.global.system?.Status?.State;
-  const waitForTimeout = 300000; // 5 minutes
 
   const cleanup = () => {
     if (timeout) clearTimeout(timeout);
@@ -28,14 +35,16 @@ const checkForServerState = function (serverState) {
     if (timer) clearInterval(timer);
   };
 
-  return new Promise((resolve, reject) => {
+  const isReached = (system) =>
+    system?.PowerState !== 'PoweringOff' &&
+    system?.Status?.State === serverState;
+
+  return new Promise((resolve) => {
+    // At the deadline the state alone decides, because some platforms never
+    // report the down state of a restart.
     timeout = setTimeout(() => {
       cleanup();
-      if (store.state.global.system?.Status?.State === serverState) {
-        resolve();
-      } else {
-        reject(new Error('Operation timed out'));
-      }
+      resolve(isReached(store.state.global.system));
     }, waitForTimeout);
 
     unwatch = store.watch(
@@ -47,14 +56,11 @@ const checkForServerState = function (serverState) {
         if (initialState !== value.Status?.State) {
           hasStateChanged = true;
         }
-        if (value && value.PowerState === 'PoweringOff') {
-          return;
-        }
-        if (value && value.Status?.State === serverState) {
-          if (hasStateChanged) {
-            cleanup();
-            resolve();
-          }
+        // Before the deadline a state equal to the initial one only counts
+        // after a change was seen, so a restart is not done before it starts.
+        if (hasStateChanged && isReached(value)) {
+          cleanup();
+          resolve(true);
         }
       },
     );
@@ -142,7 +148,14 @@ const ControlStore = {
           );
         });
     },
-    async executeSystemAction({ state, commit, dispatch, rootGetters }, { actionName, parameters, waitForState }) {
+    // Resolves true when the action was accepted and, if waitForState is
+    // given, the system reached it; false when the request was accepted but
+    // the state was not confirmed before timeoutMs. Rejects when the request
+    // itself failed.
+    async executeSystemAction(
+      { state, commit },
+      { actionName, parameters, waitForState, timeoutMs },
+    ) {
       commit('setOperationInProgress', true);
       
       try {
@@ -157,9 +170,8 @@ const ControlStore = {
           actionName,
           parameters
         );
-        // Wait for server state to change if specified
-        await checkForServerState.bind(this, waitForState)();
-
+        if (!waitForState) return true;
+        return await checkForServerState.bind(this, waitForState, timeoutMs)();
       } catch (error) {
         console.error(`Error executing action ${actionName}:`, error);
         throw error;
